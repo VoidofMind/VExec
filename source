@@ -9,8 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- Wait for the AdminExec RemoteEvent the server is expected to provide
-local remoteEvent = ReplicatedStorage:WaitForChild("AdminExec")
+-- Wait for the DudeRemote RemoteEvent the server is expected to provide
+local remoteEvent = ReplicatedStorage:WaitForChild("DudeRemote")
 
 -- ScreenGui
 local VExec = Instance.new("ScreenGui")
@@ -279,7 +279,7 @@ ClearBtn.MouseButton1Click:Connect(function()
 	Input.Text = ""
 end)
 
--- Execute button: fire AdminExec remote, play sound, flash button
+-- Execute button: fire DudeRemote remote, play sound, flash button
 local execSound = Instance.new("Sound")
 execSound.SoundId = "rbxassetid://132471984626515"
 execSound.Volume = 0.5
