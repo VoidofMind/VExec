@@ -1,0 +1,300 @@
+-- VExecutor LocalScript
+-- Drop this into StarterPlayerScripts or StarterGui
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Wait for the AdminExec RemoteEvent the server is expected to provide
+local remoteEvent = ReplicatedStorage:WaitForChild("AdminExec")
+
+-- ScreenGui
+local VExec = Instance.new("ScreenGui")
+VExec.Name = "VExec"
+VExec.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+VExec.ResetOnSpawn = false
+VExec.Parent = playerGui
+
+-- Title bar (drag handle)
+local TitleBar = Instance.new("Frame")
+TitleBar.Name = "TitleBar"
+TitleBar.Size = UDim2.new(0, 436, 0, 26)
+TitleBar.Position = UDim2.new(0.22, 0, 0.24, 0)
+TitleBar.BorderSizePixel = 0
+TitleBar.ZIndex = 2
+TitleBar.BackgroundColor3 = Color3.new(0.13, 0.13, 0.13)
+TitleBar.Parent = VExec
+
+local UICornerTitle = Instance.new("UICorner")
+UICornerTitle.CornerRadius = UDim.new(0, 6)
+UICornerTitle.Parent = TitleBar
+
+-- Logo
+local Logo = Instance.new("ImageLabel")
+Logo.Name = "Logo"
+Logo.BorderSizePixel = 0
+Logo.BackgroundTransparency = 1
+Logo.Image = "rbxassetid://107844871007011"
+Logo.Size = UDim2.new(0, 16, 0, 16)
+Logo.Position = UDim2.new(0, 6, 0.5, -8)
+Logo.ZIndex = 3
+Logo.Parent = TitleBar
+
+-- Logo lemniscate (figure-8) float animation
+Logo.AnchorPoint = Vector2.new(0.5, 0.5)
+local logoCenter = Logo.Position
+local logoSpeed = 2
+local logoRadius = 20
+local logoRotSpeed = 45 -- degrees per second, counter-clockwise
+
+RunService.RenderStepped:Connect(function(dt)
+	local t = tick() * logoSpeed
+	local denom = 1 + math.sin(t)^2
+	local offsetX = (logoRadius * math.cos(t)) / denom
+	local offsetY = (logoRadius * math.sin(t) * math.cos(t)) / denom
+	Logo.Position = UDim2.new(
+		logoCenter.X.Scale,
+		logoCenter.X.Offset + offsetX,
+		logoCenter.Y.Scale,
+		logoCenter.Y.Offset + offsetY
+	)
+	Logo.Rotation = Logo.Rotation - (logoRotSpeed * dt)
+end)
+
+-- Title label
+local NameLabel = Instance.new("TextLabel")
+NameLabel.Name = "Name"
+NameLabel.BorderSizePixel = 0
+NameLabel.BackgroundTransparency = 1
+NameLabel.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+NameLabel.TextXAlignment = Enum.TextXAlignment.Left
+NameLabel.TextSize = 13
+NameLabel.Size = UDim2.new(1, -60, 1, 0)
+NameLabel.Position = UDim2.new(0, 28, 0, 0)
+NameLabel.Text = "VExecutor"
+NameLabel.TextColor3 = Color3.new(0.90, 0.90, 0.90)
+NameLabel.ZIndex = 3
+NameLabel.Parent = TitleBar
+
+-- Close button
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Name = "Close"
+CloseBtn.Size = UDim2.new(0, 22, 0, 22)
+CloseBtn.Position = UDim2.new(1, -24, 0.5, -11)
+CloseBtn.BackgroundColor3 = Color3.new(0.7, 0.2, 0.2)
+CloseBtn.BorderSizePixel = 0
+CloseBtn.Text = "×"
+CloseBtn.TextColor3 = Color3.new(1, 1, 1)
+CloseBtn.TextSize = 16
+CloseBtn.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+CloseBtn.AutoButtonColor = false
+CloseBtn.ZIndex = 4
+CloseBtn.Parent = TitleBar
+
+local UICornerClose = Instance.new("UICorner")
+UICornerClose.CornerRadius = UDim.new(0, 4)
+UICornerClose.Parent = CloseBtn
+
+-- Body frame (sits below title bar)
+local Body = Instance.new("Frame")
+Body.Name = "Body"
+Body.Size = UDim2.new(0, 436, 0, 214)
+Body.Position = UDim2.new(0, 0, 1, 0)
+Body.BorderSizePixel = 0
+Body.BackgroundColor3 = Color3.new(0.22, 0.22, 0.22)
+Body.ZIndex = 2
+Body.Parent = TitleBar
+
+local UICornerBody = Instance.new("UICorner")
+UICornerBody.CornerRadius = UDim.new(0, 6)
+UICornerBody.Parent = Body
+
+-- Separator line between titlebar and body
+local Separator = Instance.new("Frame")
+Separator.Size = UDim2.new(1, 0, 0, 4)
+Separator.Position = UDim2.new(0, 0, 0, 0)
+Separator.BorderSizePixel = 0
+Separator.BackgroundColor3 = Color3.new(0.13, 0.13, 0.13)
+Separator.ZIndex = 3
+Separator.Parent = Body
+
+-- Scrolling editor area
+local ScrollingFrame = Instance.new("ScrollingFrame")
+ScrollingFrame.Active = true
+ScrollingFrame.BorderSizePixel = 0
+ScrollingFrame.CanvasSize = UDim2.new(0, 0, 5.50, 0)
+ScrollingFrame.BackgroundColor3 = Color3.new(0.18, 0.18, 0.18)
+ScrollingFrame.Size = UDim2.new(1, -18, 1, -42)
+ScrollingFrame.Position = UDim2.new(0, 9, 0, 10)
+ScrollingFrame.ScrollBarImageColor3 = Color3.new(0.4, 0.4, 0.4)
+ScrollingFrame.ScrollBarThickness = 4
+ScrollingFrame.ZIndex = 3
+ScrollingFrame.Parent = Body
+
+local UICornerScroll = Instance.new("UICorner")
+UICornerScroll.CornerRadius = UDim.new(0, 4)
+UICornerScroll.Parent = ScrollingFrame
+
+-- Text input
+local Input = Instance.new("TextBox")
+Input.Name = "Input"
+Input.BorderSizePixel = 0
+Input.TextYAlignment = Enum.TextYAlignment.Top
+Input.BackgroundTransparency = 1
+Input.FontFace = Font.new("rbxasset://fonts/families/SourceSansPro.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+Input.TextSize = 14
+Input.Size = UDim2.new(1, -6, 0, 1100)
+Input.Position = UDim2.new(0, 4, 0, 4)
+Input.TextColor3 = Color3.new(1, 1, 1)
+Input.PlaceholderText = "-- Enter your script here"
+Input.PlaceholderColor3 = Color3.new(0.5, 0.5, 0.5)
+Input.Text = ""
+Input.TextXAlignment = Enum.TextXAlignment.Left
+Input.ClearTextOnFocus = false
+Input.MultiLine = true
+Input.ZIndex = 4
+Input.Parent = ScrollingFrame
+
+-- Execute button
+local ExecuteBtn = Instance.new("TextButton")
+ExecuteBtn.Name = "Execute"
+ExecuteBtn.Size = UDim2.new(0, 90, 0, 24)
+ExecuteBtn.Position = UDim2.new(1, -98, 1, -30)
+ExecuteBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+ExecuteBtn.BorderSizePixel = 0
+ExecuteBtn.Text = "Execute"
+ExecuteBtn.TextColor3 = Color3.new(0.1, 0.1, 0.1)
+ExecuteBtn.TextSize = 13
+ExecuteBtn.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+ExecuteBtn.AutoButtonColor = false
+ExecuteBtn.ZIndex = 4
+ExecuteBtn.Parent = Body
+
+local UICornerExec = Instance.new("UICorner")
+UICornerExec.CornerRadius = UDim.new(0, 5)
+UICornerExec.Parent = ExecuteBtn
+
+-- Clear button
+local ClearBtn = Instance.new("TextButton")
+ClearBtn.Name = "Clear"
+ClearBtn.Size = UDim2.new(0, 60, 0, 24)
+ClearBtn.Position = UDim2.new(0, 9, 1, -30)
+ClearBtn.BackgroundColor3 = Color3.new(0.3, 0.3, 0.3)
+ClearBtn.BorderSizePixel = 0
+ClearBtn.Text = "Clear"
+ClearBtn.TextColor3 = Color3.new(0.85, 0.85, 0.85)
+ClearBtn.TextSize = 13
+ClearBtn.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+ClearBtn.AutoButtonColor = false
+ClearBtn.ZIndex = 4
+ClearBtn.Parent = Body
+
+local UICornerClear = Instance.new("UICorner")
+UICornerClear.CornerRadius = UDim.new(0, 5)
+UICornerClear.Parent = ClearBtn
+
+-- Drop shadow for execute button
+local Shadow = Instance.new("Frame")
+Shadow.Name = "Dropshadow"
+Shadow.Size = UDim2.new(0, 90, 0, 24)
+Shadow.Position = UDim2.new(1, -96, 1, -28)
+Shadow.BorderSizePixel = 0
+Shadow.BackgroundTransparency = 0.8
+Shadow.BackgroundColor3 = Color3.new(0, 0, 0)
+Shadow.ZIndex = 3
+Shadow.Parent = Body
+
+local UICornerShadow = Instance.new("UICorner")
+UICornerShadow.CornerRadius = UDim.new(0, 5)
+UICornerShadow.Parent = Shadow
+
+-- ============================================================
+-- Drag logic
+-- ============================================================
+local dragging = false
+local dragStart = nil
+local startPos = nil
+
+TitleBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = TitleBar.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		TitleBar.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+-- ============================================================
+-- Button hover effects
+-- ============================================================
+ExecuteBtn.MouseEnter:Connect(function()
+	ExecuteBtn.BackgroundColor3 = Color3.new(0.85, 0.85, 0.85)
+end)
+ExecuteBtn.MouseLeave:Connect(function()
+	ExecuteBtn.BackgroundColor3 = Color3.new(1, 1, 1)
+end)
+
+ClearBtn.MouseEnter:Connect(function()
+	ClearBtn.BackgroundColor3 = Color3.new(0.4, 0.4, 0.4)
+end)
+ClearBtn.MouseLeave:Connect(function()
+	ClearBtn.BackgroundColor3 = Color3.new(0.3, 0.3, 0.3)
+end)
+
+CloseBtn.MouseEnter:Connect(function()
+	CloseBtn.BackgroundColor3 = Color3.new(0.9, 0.25, 0.25)
+end)
+CloseBtn.MouseLeave:Connect(function()
+	CloseBtn.BackgroundColor3 = Color3.new(0.7, 0.2, 0.2)
+end)
+
+-- ============================================================
+-- Button actions
+-- ============================================================
+CloseBtn.MouseButton1Click:Connect(function()
+	VExec:Destroy()
+end)
+
+ClearBtn.MouseButton1Click:Connect(function()
+	Input.Text = ""
+end)
+
+-- Execute button: fire AdminExec remote, play sound, flash button
+local execSound = Instance.new("Sound")
+execSound.SoundId = "rbxassetid://132471984626515"
+execSound.Volume = 0.5
+execSound.Parent = ExecuteBtn
+
+ExecuteBtn.MouseButton1Click:Connect(function()
+	local code = Input.Text
+	execSound:Play()
+	-- Visual flash
+	ExecuteBtn.Visible = false
+	task.wait(0.2)
+	ExecuteBtn.Visible = true
+	-- Fire to server
+	if code and code ~= "" then
+		remoteEvent:FireServer(code)
+		Input.Text = ""
+	end
+end)
